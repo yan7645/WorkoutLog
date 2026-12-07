@@ -84,6 +84,17 @@ struct SettingsView: View {
                 Section("About") {
                     LabeledContent("Version", value: appVersion)
                     Button("Add Sample Routines") { vm.addSampleRoutines(context: context) }
+                    NavigationLink {
+                        HealthDisclaimerView()
+                    } label: {
+                        Label("Health & Safety", systemImage: "heart.text.square")
+                    }
+                    Link(destination: AppInfo.privacyPolicyURL) {
+                        Label("Privacy Policy", systemImage: "hand.raised")
+                    }
+                    Link(destination: AppInfo.supportURL) {
+                        Label("Help & Support", systemImage: "questionmark.circle")
+                    }
                 }
             }
             .navigationTitle("Settings")

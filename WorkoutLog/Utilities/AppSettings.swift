@@ -6,6 +6,7 @@ enum SettingsKey {
     static let defaultRestSeconds = "settings.defaultRestSeconds"
     static let defaultWeightIncrement = "settings.defaultWeightIncrement"
     static let didSeedSampleData = "app.didSeedSampleData"
+    static let acceptedHealthNotice = "app.acceptedHealthNotice"
 }
 
 /// Read-only access to settings for non-view code.
