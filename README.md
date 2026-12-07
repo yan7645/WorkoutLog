@@ -1,5 +1,7 @@
 # Workout Log — offline iPhone workout logger
 
+> **Publishing on the App Store?** Follow [`AppStore/PUBLISHING-GUIDE.md`](AppStore/PUBLISHING-GUIDE.md). Store texts are in [`AppStore/listing.md`](AppStore/listing.md); the privacy policy and support pages are in [`docs/`](docs/) (GitHub Pages).
+
 SwiftUI + SwiftData, iOS 17+, no third-party libraries, no accounts, no internet.
 Every user's data stays on their own phone.
 
@@ -82,7 +84,7 @@ Everything below happens in a web browser on Windows. Codemagic runs Xcode on it
 7. **Provisioning profile:** developer.apple.com → *Profiles → +* → **App Store Connect** → pick your app ID → pick the certificate Codemagic just made → name `Workout Log App Store` → Generate. Then in Codemagic → *Code signing identities → iOS provisioning profiles* → **Fetch profiles** → select it → save.
 
 ### Step 4 – Build and install
-1. In GitHub, open `codemagic.yaml` → ✏️ edit → replace **both** `com.CHANGE-ME.workoutlog` with your bundle ID → Commit.
+1. In GitHub, open `codemagic.yaml` → ✏️ edit → check that **both** bundle ID lines say `com.yan7645.workoutlog` (or your own bundle ID) → Commit.
 2. Codemagic → **Start new build** → **"2 · TestFlight release"**. When it's green, the build is uploaded to App Store Connect.
 3. App Store Connect → your app → **TestFlight** → wait until the build shows *Ready to Test* (Apple processing, often 5–30 min). Under **Internal Testing** create a group and add yourself.
 4. On your iPhone install **TestFlight** from the App Store, sign in with the same Apple ID → **Install** Workout Log.

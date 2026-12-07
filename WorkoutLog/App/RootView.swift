@@ -18,16 +18,22 @@ struct RootView: View {
     )
     private var activeSessions: [WorkoutSession]
 
+    /// Starts on History only for the App Store screenshot job.
+    @State private var selectedTab = ScreenshotMode.isOn && ScreenshotMode.screen == .history ? 1 : 0
+
     var body: some View {
         @Bindable var appState = appState
 
-        TabView {
+        TabView(selection: $selectedTab) {
             RoutinesListView()
                 .tabItem { Label("Routines", systemImage: "folder.fill") }
+                .tag(0)
             HistoryListView()
                 .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
+                .tag(1)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                .tag(2)
         }
         // "Workout in progress" bar when the workout is minimized.
         .safeAreaInset(edge: .top, spacing: 0) {

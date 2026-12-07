@@ -1,13 +1,16 @@
 # Cloud builds on Codemagic's Macs – lets you build the app without owning a Mac.
 #
-# Two workflows:
+# Three workflows:
 #   1. "Check it compiles"  – FREE, no Apple account needed. Builds the app and
 #      produces an unsigned WorkoutLog-unsigned.ipa (usable with Sideloadly).
 #   2. "TestFlight release" – needs the paid Apple Developer Program. Signs the app
 #      and uploads it to App Store Connect / TestFlight.
+#   3. "Test run + App Store screenshots" – FREE, no Apple account needed. Runs the
+#      app on a virtual iPhone 6.9" (Pro Max), checks it starts without crashing and
+#      saves the App Store screenshots as build artifacts.
 #
-# The ONLY line you normally need to edit is BUNDLE_ID in workflow 2
-# (and the integration name if you named your API key something else).
+# The bundle ID (com.yan7645.workoutlog) must match the app you create in
+# App Store Connect. If you change it, change it in workflow 2 (two lines) too.
 
 workflows:
 
@@ -50,9 +53,9 @@ workflows:
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.CHANGE-ME.workoutlog
+        bundle_identifier: com.yan7645.workoutlog
       vars:
-        BUNDLE_ID: com.CHANGE-ME.workoutlog  # ← must match the line above and your App Store Connect app
+        BUNDLE_ID: com.yan7645.workoutlog  # ← must match the line above and your App Store Connect app
     scripts:
       - name: Use your bundle ID and a fresh build number
         script: |
@@ -74,3 +77,74 @@ workflows:
         # false = available to you (internal testers) as soon as Apple finishes processing.
         # Set to true later to send builds to external testers (friends via public link).
         submit_to_testflight: false
+
+  screenshots:
+    name: 3 · Test run + App Store screenshots (free)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    scripts:
+      - name: Create a virtual iPhone (6.9-inch Pro Max)
+        script: |
+          set -euo pipefail
+          DEVICE_TYPE=$(xcrun simctl list devicetypes | grep -E "iPhone [0-9]+ Pro Max" | tail -1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+          echo "Device type: $DEVICE_TYPE  Runtime: $RUNTIME"
+          UDID=$(xcrun simctl create "Screenshots" "$DEVICE_TYPE" "$RUNTIME")
+          echo "UDID=$UDID" >> $CM_ENV
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
+            --cellularMode active --cellularBars 4 --wifiBars 3 --dataNetwork wifi
+      - name: Build the app for the virtual iPhone
+        script: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project WorkoutLog.xcodeproj \
+            -scheme WorkoutLog \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "id=$UDID" \
+            -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee build/simulator-build.log
+          xcrun simctl install "$UDID" build/sim/Build/Products/Release-iphonesimulator/WorkoutLog.app
+      - name: Test run (normal first launch must not crash)
+        script: |
+          set -euo pipefail
+          mkdir -p screenshots
+          BUNDLE=com.yan7645.workoutlog
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          sleep 10
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
+            echo "❌ The app quit or crashed right after launch."
+            find ~/Library/Logs/DiagnosticReports -name "WorkoutLog*" -mmin -10 -exec cat {} \; || true
+            exit 1
+          fi
+          echo "✅ App is running after a normal first launch."
+          xcrun simctl io "$UDID" screenshot "screenshots/00-first-launch-health-notice.png"
+          xcrun simctl terminate "$UDID" "$BUNDLE"
+      - name: Take App Store screenshots
+        script: |
+          set -euo pipefail
+          BUNDLE=com.yan7645.workoutlog
+          n=1
+          for SCREEN in workout routines progress history routine; do
+            xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE" -screenshotMode YES -screenshotScreen "$SCREEN"
+            sleep 8
+            if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
+              echo "❌ The app crashed on the '$SCREEN' screen."
+              exit 1
+            fi
+            xcrun simctl io "$UDID" screenshot "screenshots/0${n}-${SCREEN}.png"
+            echo "📸 $SCREEN"
+            n=$((n+1))
+          done
+          ls -la screenshots
+    artifacts:
+      - screenshots/*.png
+      - build/simulator-build.log

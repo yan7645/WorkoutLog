@@ -15,20 +15,33 @@ struct WorkoutLogApp: App {
     init() {
         AppSettings.registerDefaults()
         do {
-            container = try ModelContainer(
-                for: Routine.self, RoutineExercise.self, Exercise.self,
-                WorkoutSession.self, WorkoutExercise.self, WorkoutSet.self
-            )
+            if ScreenshotMode.isOn {
+                // App Store screenshot job: throwaway database, never touches real data.
+                container = try ModelContainer(
+                    for: Routine.self, RoutineExercise.self, Exercise.self,
+                    WorkoutSession.self, WorkoutExercise.self, WorkoutSet.self,
+                    configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+                )
+            } else {
+                container = try ModelContainer(
+                    for: Routine.self, RoutineExercise.self, Exercise.self,
+                    WorkoutSession.self, WorkoutExercise.self, WorkoutSet.self
+                )
+            }
         } catch {
             fatalError("Could not open the workout database: \(error)")
         }
         NotificationService.shared.configure()
-        SampleDataService.seedIfNeeded(context: container.mainContext)
+        if ScreenshotMode.isOn {
+            DemoDataService.seed(context: container.mainContext)
+        } else {
+            SampleDataService.seedIfNeeded(context: container.mainContext)
+        }
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            LaunchGate()
                 .environment(appState)
                 .environment(restTimer)
         }
