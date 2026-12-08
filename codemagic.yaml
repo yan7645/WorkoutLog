@@ -136,7 +136,7 @@ workflows:
           BUNDLE=com.yan7645.workoutlog
           xcrun simctl launch "$UDID" "$BUNDLE"
           sleep 10
-          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep "$BUNDLE" > /dev/null; then
             echo "❌ The app quit or crashed right after launch."
             find ~/Library/Logs/DiagnosticReports -name "WorkoutLog*" -mmin -10 -exec cat {} \; || true
             exit 1
@@ -153,7 +153,7 @@ workflows:
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BUNDLE" -screenshotMode YES -screenshotScreen "$SCREEN"
             sleep 8
-            if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
+            if ! xcrun simctl spawn "$UDID" launchctl list | grep "$BUNDLE" > /dev/null; then
               echo "❌ The app crashed on the '$SCREEN' screen."
               exit 1
             fi
