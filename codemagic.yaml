@@ -88,8 +88,25 @@ workflows:
       - name: Create a virtual iPhone (6.9-inch Pro Max)
         script: |
           set -euo pipefail
-          DEVICE_TYPE=$(xcrun simctl list devicetypes | grep -E "iPhone [0-9]+ Pro Max" | tail -1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
-          RUNTIME=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+          # Pick the newest available iOS runtime, then the newest "iPhone NN Pro Max"
+          # that this runtime actually supports (avoids "Incompatible device").
+          xcrun simctl list -j runtimes available > /tmp/runtimes.json
+          read -r RUNTIME DEVICE_TYPE < <(python3 - <<'PY'
+          import json, re
+          rts = [r for r in json.load(open("/tmp/runtimes.json"))["runtimes"]
+                 if r.get("isAvailable") and r.get("platform", r["name"].split()[0]) == "iOS"]
+          ver = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))
+          rt = max(rts, key=lambda r: ver(r["version"]))
+          best = None
+          for d in rt.get("supportedDeviceTypes", []):
+              m = re.fullmatch(r"iPhone (\d+) Pro Max", d["name"])
+              if m and (best is None or int(m.group(1)) > best[0]):
+                  best = (int(m.group(1)), d["identifier"])
+          if best is None:
+              raise SystemExit("No iPhone Pro Max supported by " + rt["name"])
+          print(rt["identifier"], best[1])
+          PY
+          )
           echo "Device type: $DEVICE_TYPE  Runtime: $RUNTIME"
           UDID=$(xcrun simctl create "Screenshots" "$DEVICE_TYPE" "$RUNTIME")
           echo "UDID=$UDID" >> $CM_ENV
