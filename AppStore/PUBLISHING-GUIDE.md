@@ -80,8 +80,12 @@ go to **account.apple.com**, sign in or create an account, and turn on two-facto
 3. **Screenshots**: drag the 5 PNGs from step A3 into the **6.9" Display** slot.
 4. **Build**: click **+** and choose the build from B6.
 5. **App Review Information**: sign-in not required; paste the review notes from `listing.md`; add your contact details.
-6. **Add for Review → Submit**. Usually reviewed within 1–2 days. You'll get an email.
-7. If Apple rejects it, paste their full message into the project chat and I'll fix it.
+6. **Last check before you press Submit** (common rejection reasons, checked against Apple's App Review Guidelines):
+   - Open https://yan7645.github.io/WorkoutLog/privacy.html and https://yan7645.github.io/WorkoutLog/support.html in a browser. Both must open (not "404"), and the support page must show a real email, not `SUPPORT_EMAIL`. Guideline 2.1 rejects broken links and placeholder text; 5.1.1(i) requires a working privacy policy link both in the app (Settings) and in App Store Connect.
+   - Sign-in required: **No**. The app has no accounts, so no demo account (2.1) and no account deletion (5.1.1(v)) are needed.
+   - Nothing else to do for 4.2 (the app is fully native, not a website) or 1.6 (no server, no database online, no keys in the code).
+7. **Add for Review → Submit**. Usually reviewed within 1–2 days. You'll get an email.
+8. If Apple rejects it, paste their full message into the project chat and I'll fix it.
 
 ---
 
